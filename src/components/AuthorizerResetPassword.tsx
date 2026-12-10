@@ -7,10 +7,11 @@ import { StyledButton, StyledWrapper } from '../styledComponents';
 import { formatErrorMessage } from '../utils/format';
 import { Message } from './Message';
 import { PasswordInput } from './PasswordInput';
-import { getSearchParams } from '../utils/url';
+import { getSearchParams, isSafeRedirectURL } from '../utils/url';
 import PasswordStrengthIndicator from './PasswordStrengthIndicator';
 
 function isValidRedirectUri(uri: string, allowedRedirect?: string): boolean {
+  if (!isSafeRedirectURL(uri)) return false;
   try {
     const url = new URL(uri, window.location.origin);
     if (url.origin === window.location.origin) return true;

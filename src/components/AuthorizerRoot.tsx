@@ -16,6 +16,7 @@ import { AuthorizerVerifyOtp } from './AuthorizerVerifyOtp';
 import { Message } from './Message';
 import { createRandomString } from '../utils/common';
 import { hasWindow } from '../utils/window';
+import { isSafeRedirectURL } from '../utils/url';
 
 export const AuthorizerRoot: FC<{
   onLogin?: (data: AuthToken | void) => void;
@@ -74,8 +75,11 @@ export const AuthorizerRoot: FC<{
     scope,
   };
 
-  const redirectURL =
+  const rawRedirectURL =
     searchParams.get('redirect_uri') || searchParams.get('redirectURL');
+  // A script-executing scheme (javascript:, data:, ...) taken from the URL
+  // would run on this origin when a component later navigates to it.
+  const redirectURL = isSafeRedirectURL(rawRedirectURL) ? rawRedirectURL : null;
   if (redirectURL) {
     urlProps.redirectURL = redirectURL;
   } else {
