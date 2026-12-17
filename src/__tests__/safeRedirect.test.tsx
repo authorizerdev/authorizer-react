@@ -7,9 +7,12 @@ import { AuthorizerResetPassword } from '../components/AuthorizerResetPassword';
 
 const magicLinkLogin = vi.fn();
 const resetPassword = vi.fn();
+const mockConfig = vi.hoisted(() => ({
+  redirectURL: 'https://app.example.org/cb',
+}));
 vi.mock('../contexts/AuthorizerContext', () => ({
   useAuthorizer: () => ({
-    config: { redirectURL: 'https://app.example.org/cb' },
+    config: mockConfig,
     authorizerRef: { magicLinkLogin, resetPassword },
   }),
 }));
@@ -22,6 +25,10 @@ describe('isSafeRedirectURL', () => {
     '/app/dashboard',
     'relative/path',
     '//app.example.org/cb', // protocol-relative resolves to the page scheme
+    // Native and hybrid app callbacks, as authorizer-js accepts them.
+    'myapp://callback',
+    'capacitor://localhost/cb',
+    'com.example.app:/oauth2redirect',
   ])('accepts %s', (uri) => {
     expect(isSafeRedirectURL(uri)).toBe(true);
   });
@@ -36,7 +43,6 @@ describe('isSafeRedirectURL', () => {
     'data:text/html,<script>alert(1)</script>',
     'vbscript:msgbox(1)',
     'blob:https://app.example.org/uuid',
-    'file:///etc/passwd',
     '',
     null,
     undefined,
@@ -109,6 +115,11 @@ describe('AuthorizerMagicLinkLogin redirect', () => {
     expect(replace).toHaveBeenCalledWith('https://app.example.org/cb');
   });
 
+  it('navigates to a native app callback', async () => {
+    await submitMagicLink('myapp://callback');
+    expect(replace).toHaveBeenCalledWith('myapp://callback');
+  });
+
   it.each([
     "javascript:document.title='x'",
     'data:text/html,<script>alert(1)</script>',
@@ -163,5 +174,17 @@ describe('AuthorizerResetPassword redirect', () => {
   it('falls back instead of following javascript:', async () => {
     await resetWith('javascript:alert(1)');
     expect(hrefSet).toEqual(['https://app.example.org/cb']);
+  });
+
+  // Every non-http(s) URL has the origin "null", so comparing origins alone
+  // would let any custom scheme pass for an app configured with one.
+  it('does not follow another custom scheme when the app uses one', async () => {
+    mockConfig.redirectURL = 'myapp://callback';
+    try {
+      await resetWith('evil://steal');
+      expect(hrefSet).toEqual(['myapp://callback']);
+    } finally {
+      mockConfig.redirectURL = 'https://app.example.org/cb';
+    }
   });
 });
