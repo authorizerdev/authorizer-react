@@ -1,5 +1,5 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "license": "MIT",
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",
@@ -97,7 +97,7 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "@authorizerdev/authorizer-js": "^4.0.0",
+    "@authorizerdev/authorizer-js": "^4.2.1",
     "validator": "^13.11.0"
   }
 }

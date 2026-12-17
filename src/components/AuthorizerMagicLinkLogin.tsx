@@ -8,6 +8,7 @@ import { useAuthorizer } from '../contexts/AuthorizerContext';
 import { StyledButton } from '../styledComponents';
 import { formatErrorMessage } from '../utils/format';
 import { Message } from './Message';
+import { isSafeRedirectURL } from '../utils/url';
 import { MagicLinkLoginRequest } from '@authorizerdev/authorizer-js';
 
 interface InputDataType {
@@ -63,9 +64,10 @@ export const AuthorizerMagicLinkLogin: FC<{
         }
       }
 
-      if (urlProps?.redirect_uri) {
+      const redirectTo = urlProps?.redirect_uri;
+      if (redirectTo && isSafeRedirectURL(redirectTo)) {
         setTimeout(() => {
-          window.location.replace(urlProps.redirect_uri);
+          window.location.replace(redirectTo);
         }, 3000);
       }
     } catch (err) {

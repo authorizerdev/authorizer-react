@@ -7,12 +7,16 @@ import { StyledButton, StyledWrapper } from '../styledComponents';
 import { formatErrorMessage } from '../utils/format';
 import { Message } from './Message';
 import { PasswordInput } from './PasswordInput';
-import { getSearchParams } from '../utils/url';
+import { getSearchParams, isSafeRedirectURL } from '../utils/url';
 import PasswordStrengthIndicator from './PasswordStrengthIndicator';
 
 function isValidRedirectUri(uri: string, allowedRedirect?: string): boolean {
+  if (!isSafeRedirectURL(uri)) return false;
   try {
     const url = new URL(uri, window.location.origin);
+    // Origins are compared below, and every non-http(s) URL has the origin
+    // "null", so evil:// would match a configured myapp:// redirect.
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
     if (url.origin === window.location.origin) return true;
     if (allowedRedirect) {
       const allowed = new URL(allowedRedirect);

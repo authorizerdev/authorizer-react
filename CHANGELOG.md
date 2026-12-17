@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.2] - 2026-12-17
+
+### Security
+
+- **Redirects to script URLs are refused.** A `redirect_uri` or `redirectURL` taken from the page URL is checked before any navigation. `AuthorizerRoot` drops one that uses `javascript:`, `data:`, `vbscript:` or `blob:` and falls back to the page origin. `AuthorizerMagicLinkLogin` does not navigate to it. `AuthorizerResetPassword` now follows only an http(s) URL on the same origin or the configured `redirectURL`'s origin. Before, such a link could run script on the login page's origin.
+  - **Native and hybrid apps keep working:** custom-scheme callbacks such as `myapp://callback` or `capacitor://localhost/cb` are still followed, as in authorizer-js.
+
+### Changed
+
+- Requires `@authorizerdev/authorizer-js` **^4.2.1**, which checks the schemes of `authorizerURL` and `redirectURL` passed to the provider: `authorizerURL` must be http(s), and `redirectURL` must not be a script URL.
+
 ## [2.2.1] - 2026-11-17
 
 ### Fixed
