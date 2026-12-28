@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A code that does not finish the login no longer looks like a completed one.** When `verify_otp` answers without an access token and asks for another factor, `AuthorizerVerifyOtp` now shows that factor (authenticator code, email or SMS code, or passkey). Before, it called `onLogin` without a token. Any other reply without a token is shown as an error.
+- **"Resend OTP" no longer calls `onLogin`.** After a social login it closed the code screen before the user could enter the new code.
+- A locked account now sees the locked-account message after submitting a code, as on the login form.
+
 ## [2.2.2] - 2026-12-17
 
 ### Security
