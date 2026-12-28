@@ -14,7 +14,7 @@ import { TotpDataType } from '../types';
 import { AuthorizerTOTPScanner } from './AuthorizerTOTPScanner';
 import { AuthorizerMfaLocked } from './AuthorizerMfaLocked';
 import { IconPasskey } from '../icons/mfa';
-import { resolveAuthStep } from '../utils/mfaTriage';
+import { AuthStep, resolveAuthStep } from '../utils/mfaTriage';
 import { hasWindow } from '../utils/window';
 
 interface InputDataType {
@@ -53,12 +53,25 @@ export const AuthorizerVerifyOtp: FC<{
   email,
   phone_number,
   urlProps,
-  is_totp,
-  offerWebauthnVerify,
-  hasCodeFactor,
-  hasSmsOtp,
+  is_totp: initialIsTotp,
+  offerWebauthnVerify: initialOfferWebauthnVerify,
+  hasCodeFactor: initialHasCodeFactor,
+  hasSmsOtp: initialHasSmsOtp,
   onBack,
 }) => {
+  // The factor the login still owes after a code was accepted: verify_otp can
+  // answer without a token and ask for another factor, as login does. It then
+  // replaces the challenge the props describe.
+  const [owed, setOwed] = useState<Extract<
+    AuthStep,
+    { kind: 'verify' }
+  > | null>(null);
+  const is_totp = owed ? owed.totp : initialIsTotp;
+  const offerWebauthnVerify = owed ? owed.webauthn : initialOfferWebauthnVerify;
+  const hasCodeFactor = owed
+    ? owed.totp || owed.email || owed.mobile
+    : initialHasCodeFactor;
+  const hasSmsOtp = owed ? owed.mobile : initialHasSmsOtp;
   const [error, setError] = useState(``);
   const [successMessage, setSuccessMessage] = useState(``);
   const [loading, setLoading] = useState(false);
@@ -243,6 +256,10 @@ export const AuthorizerVerifyOtp: FC<{
           );
           return;
         }
+        if (resolveAuthStep(undefined, errors).kind === 'locked') {
+          setWebauthnLocked(true);
+          return;
+        }
         setError(errors[0]?.message || ``);
         return;
       }
@@ -266,18 +283,33 @@ export const AuthorizerVerifyOtp: FC<{
         return;
       }
 
-      if (res) {
+      const step = resolveAuthStep(res, []);
+      if (step.kind === 'verify') {
         setError(``);
-        setAuthData({
-          user: res.user || null,
-          token: res,
-          config,
-          loading: false,
-        });
+        setOwed(step);
+        setFormData({ otp: null });
+        setSuccessMessage(
+          `Code accepted. There is one more step to finish signing in.`
+        );
+        return;
+      }
+      if (step.kind !== 'complete') {
+        // No token and nothing this screen can ask for: never a login.
+        setError(
+          step.kind === 'error' ? step.message : `Unable to finish signing in.`
+        );
+        return;
       }
 
+      setError(``);
+      setAuthData({
+        user: step.response.user || null,
+        token: step.response,
+        config,
+        loading: false,
+      });
       if (onLogin) {
-        onLogin(res);
+        onLogin(step.response);
       }
     } catch (err) {
       setError((err as Error).message);
@@ -312,10 +344,6 @@ export const AuthorizerVerifyOtp: FC<{
       if (res && res?.message) {
         setError(``);
         setSuccessMessage(res.message);
-      }
-
-      if (onLogin) {
-        onLogin(res);
       }
     } catch (err) {
       setSendingOtp(false);
